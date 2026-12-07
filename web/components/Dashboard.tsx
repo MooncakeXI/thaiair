@@ -4,7 +4,7 @@ import {useCallback, useEffect, useMemo, useState} from "react";
 import type {CSSProperties} from "react";
 import {MapLoader} from "./MapLoader";
 import {WeatherPanel} from "./WeatherPanel";
-import {methodLabel, readingFor, thaiTime} from "@/lib/readings";
+import {methodLabel, QUALITY_LEVELS, readingFor, thaiTime, type AirQualityStandard} from "@/lib/readings";
 import type {MapData} from "@/lib/types";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -16,6 +16,7 @@ export function Dashboard() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [horizonIndex, setHorizonIndex] = useState(0);
   const [query, setQuery] = useState("");
+  const [standard, setStandard] = useState<AirQualityStandard>("us");
 
   const load = useCallback(async () => {
     const slowTimer = window.setTimeout(() => setSlow(true), 3500);
@@ -51,10 +52,10 @@ export function Dashboard() {
   const safeIndex = Math.min(horizonIndex, horizons.length - 1);
   const horizon = horizons[safeIndex];
   const selected = data?.stations.find((station) => station.station_id === selectedId);
-  const reading = selected ? readingFor(selected, horizon) : null;
+  const reading = selected ? readingFor(selected, horizon, standard) : null;
   const readingTime = horizon === 0 ? reading?.timestamp : reading?.predicted_for;
   const lastHorizon = horizons.at(-1) ?? 0;
-  const lastReading = selected ? readingFor(selected, lastHorizon) : null;
+  const lastReading = selected ? readingFor(selected, lastHorizon, standard) : null;
   const lastReadingTime = lastHorizon === 0 ? lastReading?.timestamp : lastReading?.predicted_for;
   const filtered = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("th");
@@ -69,8 +70,17 @@ export function Dashboard() {
         <a className="brand" href="#top" aria-label="ThaiAir หน้าแรก">
           <span className="brand-mark" aria-hidden="true">อ</span><span>ThaiAir</span>
         </a>
-        <div className={`live-badge ${data?.source_status === "live" ? "is-live" : "is-snapshot"}`}>
-          {data?.source_status === "live" ? "ข้อมูลสด" : "ข้อมูลสำรอง"}
+        <div className="topbar-actions">
+          <button
+            className="standard-toggle"
+            onClick={() => setStandard((current) => current === "us" ? "th" : "us")}
+            aria-label={`มาตรฐาน ${standard === "us" ? "US AQI+; กดเพื่อเปลี่ยนเป็น AQI ไทย" : "AQI ไทย; กดเพื่อเปลี่ยนเป็น US AQI+"}`}
+          >
+            {standard === "us" ? "US AQI+" : "AQI ไทย"}<span>เปลี่ยน</span>
+          </button>
+          <div className={`live-badge ${data?.source_status === "live" ? "is-live" : "is-snapshot"}`}>
+            {data?.source_status === "live" ? "ข้อมูลสด" : "ข้อมูลสำรอง"}
+          </div>
         </div>
       </header>
 
@@ -86,10 +96,10 @@ export function Dashboard() {
         <div className="map-panel">
           {!data && !error && <div className="map-loading">{slow ? "กำลังปลุกเซิร์ฟเวอร์ฟรี อาจใช้เวลาประมาณหนึ่งนาที…" : "กำลังโหลดข้อมูลล่าสุด…"}</div>}
           {error && <div className="map-loading error-state"><strong>เชื่อมต่อข้อมูลไม่ได้</strong><span>{error}</span><button onClick={load}>ลองอีกครั้ง</button></div>}
-          {data && <MapLoader stations={data.stations} horizon={horizon} selectedId={selectedId} onSelect={setSelectedId} />}
+          {data && <MapLoader stations={data.stations} horizon={horizon} standard={standard} selectedId={selectedId} onSelect={setSelectedId} />}
           <div className="map-hint">คลิกจุดสถานีเพื่อดูข้อมูล</div>
           <div className="map-legend" aria-label="ระดับ PM2.5">
-            {[['#58bcd5','ดีมาก'],['#67c6a3','ดี'],['#f3d451','ปานกลาง'],['#f39b4a','เริ่มมีผลกระทบ'],['#e46666','มีผลกระทบ']].map(([color,label]) =>
+            {QUALITY_LEVELS[standard].map(([, label, color]) =>
               <span key={label}><i style={{backgroundColor: color}} />{label}</span>)}
           </div>
         </div>
@@ -114,7 +124,7 @@ export function Dashboard() {
             <article className="reading-card" style={{"--tone": reading.color} as CSSProperties}>
               <div className="station-heading"><div><span>สถานีที่เลือก</span><h2>{selected.name}</h2></div><i /></div>
               <div className="reading"><strong>{reading.pm25 ?? "—"}</strong><span>µg/m³<br />PM2.5</span></div>
-              <div className="level-pill">{reading.level || "ข้อมูลไม่พอ"}</div>
+              <div className="level-pill">{standard === "us" ? "US AQI+" : "AQI ไทย"} · {reading.level}</div>
               <WeatherPanel station={selected} targetTime={readingTime} />
               <dl>
                 <div><dt>{horizon === 0 ? "เวลาตรวจวัด" : "เวลาที่พยากรณ์"}</dt><dd>{thaiTime(readingTime)}</dd></div>
@@ -133,7 +143,7 @@ export function Dashboard() {
               <input id="station-search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ชื่อหรือรหัสสถานี" />
               <div className="station-list">
                 {filtered.map((station) => {
-                  const stationReading = readingFor(station, horizon);
+                  const stationReading = readingFor(station, horizon, standard);
                   return <button className={station.station_id === selectedId ? "selected" : ""} key={station.station_id} onClick={() => setSelectedId(station.station_id)}>
                     <i style={{backgroundColor: stationReading.color}} /><span><strong>{station.name}</strong><small>{stationReading.pm25 === null ? "ข้อมูลไม่พอ" : `${stationReading.pm25} µg/m³`}</small></span>
                   </button>;

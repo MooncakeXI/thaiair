@@ -29,6 +29,9 @@ button { color: inherit; }
 }
 .brand { display: flex; align-items: center; gap: 10px; color: inherit; font-size: 1.12rem; font-weight: 800; text-decoration: none; }
 .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; color: var(--card); background: var(--ink); }
+.topbar-actions { display: flex; align-items: center; gap: 18px; }
+.standard-toggle { display: flex; align-items: center; gap: 7px; padding: 7px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--card); font-size: .72rem; font-weight: 900; cursor: pointer; }
+.standard-toggle span { color: var(--muted); font-size: .61rem; font-weight: 700; }
 .live-badge { display: flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 800; }
 .live-badge::before { width: 9px; height: 9px; border-radius: 50%; background: #9aa7a5; content: ""; }
 .live-badge.is-live::before { background: #3cab78; box-shadow: 0 0 0 5px #3cab7820; }
@@ -128,6 +131,8 @@ button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid 
 @media (max-width: 800px) {
   .topbar, .hero, .workspace, footer { width: min(100% - 24px, 620px); }
   .hero { padding: 38px 0 26px; display: block; }
+  .topbar-actions { gap: 10px; }
+  .standard-toggle span { display: none; }
   .hero h1 { font-size: clamp(2.8rem, 12.5vw, 4.3rem); line-height: 1.15; }
   .hero > p { margin-top: 24px; }
   .workspace { display: block; border-radius: 20px; }

@@ -3,7 +3,7 @@
 import {Fragment, useEffect} from "react";
 import {CircleMarker, MapContainer, TileLayer, Tooltip, useMap} from "react-leaflet";
 import type {Station} from "@/lib/types";
-import {readingFor} from "@/lib/readings";
+import {readingFor, type AirQualityStandard} from "@/lib/readings";
 
 const BANGKOK: [number, number] = [13.7563, 100.5018];
 
@@ -15,9 +15,10 @@ function Focus({station}: {station?: Station}) {
   return null;
 }
 
-export function MapView({stations, horizon, selectedId, onSelect}: {
+export function MapView({stations, horizon, standard, selectedId, onSelect}: {
   stations: Station[];
   horizon: number;
+  standard: AirQualityStandard;
   selectedId: string | null;
   onSelect: (stationId: string) => void;
 }) {
@@ -29,7 +30,7 @@ export function MapView({stations, horizon, selectedId, onSelect}: {
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
       />
       {stations.map((station) => {
-        const reading = readingFor(station, horizon);
+        const reading = readingFor(station, horizon, standard);
         const selectedMarker = station.station_id === selectedId;
         return (
           <Fragment key={station.station_id}>

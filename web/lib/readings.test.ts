@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {methodLabel, readingFor} from "./readings";
+import {airQuality, methodLabel, readingFor} from "./readings";
 import type {Station} from "./types";
 
 const station = {
@@ -16,5 +16,11 @@ describe("readingFor", () => {
 
   it("labels baseline forecasts honestly", () => {
     expect(methodLabel("persistence")).toContain("baseline");
+  });
+
+  it("uses US AQI+ by default and can switch to the Thai standard", () => {
+    expect(airQuality(18, "us").level).toBe("ปานกลาง");
+    expect(airQuality(18, "th").level).toBe("ดี");
+    expect(airQuality(9.09, "us").level).toBe("ดี");
   });
 });

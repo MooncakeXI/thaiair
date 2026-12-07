@@ -43,6 +43,9 @@ test("เลือกเวลาพยากรณ์และเห็นค�
   await page.goto("/");
   await expect(page.getByRole("heading", {name: /วันนี้ถึงพรุ่งนี้/})).toBeVisible();
   await expect(page.getByRole("heading", {name: station.name})).toBeVisible();
+  await expect(page.getByText("US AQI+ · ปานกลาง")).toBeVisible();
+  await page.getByRole("button", {name: /มาตรฐาน US AQI/}).click();
+  await expect(page.getByText("AQI ไทย · ดี")).toBeVisible();
   await expect(page.locator(".time-control strong")).toContainText("10:00");
   await page.getByLabel("เลือกเวลาพยากรณ์").fill("1");
   await expect(page.locator(".time-control strong")).toContainText("13:00");
