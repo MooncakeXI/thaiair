@@ -38,12 +38,12 @@ export function Dashboard() {
 
   useEffect(() => {
     const initial = window.setTimeout(load, 0);
-    const timer = window.setInterval(load, 5 * 60 * 1000);
+    const timer = window.setInterval(load, data?.source_status === "snapshot" ? 10_000 : 5 * 60 * 1000);
     return () => {
       window.clearTimeout(initial);
       window.clearInterval(timer);
     };
-  }, [load]);
+  }, [data?.source_status, load]);
 
   const horizons = data
     ? [0, ...data.available_horizons.filter((hours) => hours !== 0)]
