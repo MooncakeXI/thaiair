@@ -41,6 +41,18 @@ export function readingFor(station: Station, horizon: number, standard: AirQuali
   return {...reading, ...airQuality(reading.pm25, standard)};
 }
 
+export function nearestStation(stations: Station[], latitude: number, longitude: number): Station | undefined {
+  const radians = Math.PI / 180;
+  const score = (station: Station) => {
+    const latitudeDelta = (station.latitude - latitude) * radians;
+    const longitudeDelta = (station.longitude - longitude) * radians;
+    return Math.sin(latitudeDelta / 2) ** 2
+      + Math.cos(latitude * radians) * Math.cos(station.latitude * radians) * Math.sin(longitudeDelta / 2) ** 2;
+  };
+  return stations.reduce<Station | undefined>((closest, station) =>
+    !closest || score(station) < score(closest) ? station : closest, undefined);
+}
+
 export function thaiTime(value?: string): string {
   if (!value) return "—";
   const normalized = /[zZ]|[+-]\d\d:\d\d$/.test(value) ? value : `${value}Z`;

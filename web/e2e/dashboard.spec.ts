@@ -14,7 +14,10 @@ const station = {
   forecasts: [{horizon_hours: 3, predicted_for: "2026-09-17T06:00:00", pm25: 21, method: "persistence", level: "ดี", color: "#67c6a3"}],
 };
 
-test("เลือกเวลาพยากรณ์และเห็นค่าของสถานี", async ({page}) => {
+test("เลือกสถานีใกล้ผู้ใช้ เวลา และมาตรฐานคุณภาพอากาศ", async ({page, context}) => {
+  const farStation = {...station, station_id: "oa:99:9902", name: "สถานีไกล", latitude: 14.2, longitude: 101};
+  await context.grantPermissions(["geolocation"], {origin: "http://127.0.0.1:3000"});
+  await context.setGeolocation({latitude: station.latitude, longitude: station.longitude});
   await page.route("**/map-data", (route) => route.fulfill({
     contentType: "application/json",
     body: JSON.stringify({
@@ -23,7 +26,7 @@ test("เลือกเวลาพยากรณ์และเห็นค�
       refreshed_at: "2026-09-17T03:00:00Z",
       refreshing: false,
       available_horizons: [3],
-      stations: [station],
+      stations: [farStation, station],
     }),
   }));
   await page.route("https://api.open-meteo.com/v1/forecast?*", (route) => route.fulfill({

@@ -1,5 +1,5 @@
 import {describe, expect, it} from "vitest";
-import {airQuality, methodLabel, readingFor} from "./readings";
+import {airQuality, methodLabel, nearestStation, readingFor} from "./readings";
 import type {Station} from "./types";
 
 const station = {
@@ -22,5 +22,11 @@ describe("readingFor", () => {
     expect(airQuality(18, "us").level).toBe("ปานกลาง");
     expect(airQuality(18, "th").level).toBe("ดี");
     expect(airQuality(9.09, "us").level).toBe("ดี");
+  });
+
+  it("finds the station nearest to the user's coordinates", () => {
+    const far = {...station, station_id: "far", latitude: 13.9, longitude: 100.7};
+    const near = {...station, station_id: "near", latitude: 13.756, longitude: 100.502};
+    expect(nearestStation([far, near] as Station[], 13.755, 100.501)?.station_id).toBe("near");
   });
 });

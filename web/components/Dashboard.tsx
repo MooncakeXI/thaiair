@@ -1,10 +1,10 @@
 "use client";
 
-import {useCallback, useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import type {CSSProperties} from "react";
 import {MapLoader} from "./MapLoader";
 import {WeatherPanel} from "./WeatherPanel";
-import {methodLabel, QUALITY_LEVELS, readingFor, thaiTime, type AirQualityStandard} from "@/lib/readings";
+import {methodLabel, nearestStation, QUALITY_LEVELS, readingFor, thaiTime, type AirQualityStandard} from "@/lib/readings";
 import type {MapData} from "@/lib/types";
 
 const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000").replace(/\/$/, "");
@@ -17,6 +17,7 @@ export function Dashboard() {
   const [horizonIndex, setHorizonIndex] = useState(0);
   const [query, setQuery] = useState("");
   const [standard, setStandard] = useState<AirQualityStandard>("us");
+  const geolocationRequested = useRef(false);
 
   const load = useCallback(async () => {
     const slowTimer = window.setTimeout(() => setSlow(true), 3500);
@@ -45,6 +46,17 @@ export function Dashboard() {
       window.clearInterval(timer);
     };
   }, [data?.source_status, load]);
+
+  useEffect(() => {
+    if (!data || geolocationRequested.current || !navigator.geolocation) return;
+    geolocationRequested.current = true;
+    const candidates = data.stations.filter((station) => station.freshness === "fresh");
+    const fallbackId = candidates[0]?.station_id ?? data.stations[0]?.station_id ?? null;
+    navigator.geolocation.getCurrentPosition(({coords}) => {
+      const closest = nearestStation(candidates.length ? candidates : data.stations, coords.latitude, coords.longitude);
+      if (closest) setSelectedId((current) => current === null || current === fallbackId ? closest.station_id : current);
+    }, () => {}, {enableHighAccuracy: false, timeout: 8_000, maximumAge: 5 * 60 * 1000});
+  }, [data]);
 
   const horizons = data
     ? [0, ...data.available_horizons.filter((hours) => hours !== 0)]
